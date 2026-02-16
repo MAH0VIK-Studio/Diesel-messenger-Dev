@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Diesel Ultra - Bot Engine Edition</title>
+    <title>Diesel Ultra - P2P Edition</title>
     <script type="text/javascript" src="https://cdn.jsdelivr.net/npm/@emailjs/browser@3/dist/email.min.js"></script>
     <script src="https://unpkg.com/peerjs@1.4.7/dist/peerjs.min.js"></script>
     <style>
@@ -31,17 +31,14 @@
         
         .chat-item { padding: 12px; display: flex; align-items: center; gap: 12px; cursor: pointer; border-bottom: 1px solid #222; position: relative; }
         .chat-item.active { background: #2a2f3b; border-left: 4px solid var(--accent); }
+        .chat-item .status-dot { width: 10px; height: 10px; border-radius: 50%; background: gray; position: absolute; right: 40px; }
+        .chat-item.online .status-dot { background: #4caf50; }
         .chat-item .del-btn { position: absolute; right: 10px; color: var(--danger); display: none; font-size: 18px; }
         .chat-item:hover .del-btn { display: block; }
 
         input { background: var(--system); color: white; border: 1px solid #444; padding: 12px; border-radius: 8px; flex: 1; outline: none; margin: 5px 0; width: -webkit-fill-available; font-size: 16px; }
         button { background: var(--accent); border: none; padding: 10px 15px; border-radius: 8px; cursor: pointer; font-weight: bold; color: #000; transition: 0.2s; font-size: 14px; }
         button:active { opacity: 0.7; }
-
-        .action-menu { display: flex; flex-direction: column; gap: 10px; width: 100%; }
-        .action-btn { padding: 15px; border-radius: 10px; text-align: center; font-weight: bold; cursor: pointer; border: 1px solid #444; }
-        .btn-edit { background: var(--accent); color: #000; }
-        .btn-del { background: var(--danger); color: #fff; }
 
         .ide-container { width: 95%; height: 95%; background: #1e1e1e; border-radius: 10px; display: flex; flex-direction: column; overflow: hidden; border: 1px solid var(--accent); }
         .ide-header { padding: 10px; background: #252526; display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #333; }
@@ -51,15 +48,10 @@
         .video-box { width: 90%; max-width: 400px; height: 300px; background: #222; border-radius: 15px; margin-bottom: 10px; overflow: hidden; }
         video { width: 100%; height: 100%; object-fit: cover; }
 
-        .comment-trigger { font-size: 10px; color: var(--accent); margin-top: 5px; display: block; text-decoration: underline; }
-        .comments-overlay { position: absolute; right: 0; top: 0; width: 100%; height: 100%; background: var(--bg); z-index: 100; display: none; flex-direction: column; }
-
         @media (max-width: 768px) {
             .sidebar { position: absolute; left: -320px; height: 100%; width: 280px; }
             .sidebar.active { left: 0; }
             #back-btn { display: block !important; }
-            .ide-container { width: 100%; height: 100%; border-radius: 0; }
-            .bubble { max-width: 90%; }
         }
     </style>
 </head>
@@ -86,533 +78,249 @@
 
 <div id="ide-modal" class="overlay">
     <div class="ide-container">
-        <div class="ide-header">
-            <b>Diesel Bot IDE</b>
-            <div>
-                <button onclick="saveAndRunBot()" style="background: #4caf50; color: white; padding: 5px 8px; font-size: 12px;">SAVE</button>
-                <button onclick="closeModals()" style="background: #444; color: white; margin-left: 5px; padding: 5px 8px; font-size: 12px;">X</button>
-            </div>
-        </div>
+        <div class="ide-header"><b>Diesel Bot IDE</b><button onclick="saveBot()" style="background: #4caf50;">SAVE</button></div>
         <textarea id="bot-code-editor" spellcheck="false"></textarea>
     </div>
 </div>
 
 <div id="auth-screen" style="position:fixed; inset:0; background:var(--bg); z-index:9999; display:flex; align-items:center; justify-content:center;">
     <div class="card" style="text-align: center;">
-        <h1 id="logo-img" style="color: var(--accent); letter-spacing: 5px;">DIESEL</h1>
-        <div id="step-email">
-            <input type="email" id="email" placeholder="Email"><br>
-            <button onclick="sendEmailCode()" style="width: 100%">ВОЙТИ</button>
-        </div>
-        <div id="step-code" style="display:none">
-            <input type="text" id="auth-code" placeholder="Код 0000" style="text-align:center;"><br>
-            <button onclick="verifyCode()" style="width: 100%">ПОДТВЕРДИТЬ</button>
-        </div>
+        <h1 id="logo-img" style="color: var(--accent); letter-spacing: 5px;">DIESEL P2P</h1>
+        <input type="text" id="my-custom-id" placeholder="Придумайте ID (напр. alex777)">
+        <button onclick="login()" style="width: 100%">ВОЙТИ В СЕТЬ</button>
     </div>
 </div>
 
 <div id="profile-modal" class="overlay">
     <div class="card">
         <h3>Мой Профиль</h3>
-        <p style="font-size: 11px; color: var(--accent)">ID: <span id="display-id"></span></p>
+        <p style="font-size: 11px; color: var(--accent)">P2P ID: <span id="display-id"></span></p>
         <input type="text" id="edit-nick" placeholder="Никнейм">
-        <input type="text" id="edit-ava" placeholder="URL аватарки">
         <button onclick="saveProfile()" style="width:100%">СОХРАНИТЬ</button>
-        <button onclick="toggleAero()" style="width:100%; margin-top:10px; background: linear-gradient(45deg, #00d2ff, #3a7bd5); color:white">Aero Style</button>
+        <button onclick="toggleAero()" style="width:100%; margin-top:10px;">Aero Style</button>
         <button onclick="closeModals()" style="width:100%; margin-top:10px; background:#444; color:white">ЗАКРЫТЬ</button>
     </div>
 </div>
 
 <div class="sidebar" id="sidebar">
     <div style="padding: 15px; background: #1c212c; display: flex; align-items: center; gap: 10px; cursor: pointer;" onclick="openProfile()">
-        <img id="my-ava-img" src="" class="avatar" style="width: 35px; height: 35px;">
+        <img id="my-ava-img" src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="avatar" style="width: 35px; height: 35px;">
         <b id="my-nick-display">...</b>
     </div>
     <div id="chat-list" style="flex: 1; overflow-y: auto;"></div>
     <div style="padding: 10px; border-top: 1px solid #222;">
-        <button onclick="createChannelPrompt()" style="width: 100%; margin-bottom: 8px; background:#222; color:var(--accent)">+ КАНАЛ</button>
-        <button onclick="openIDE()" style="width: 100%; margin-bottom: 8px; background: var(--accent); color:#000">СОЗДАТЬ БОТА (IDE)</button>
-        <input type="text" id="add-id" placeholder="ID друга/канала/бота...">
-        <button onclick="addFriend()" style="width: 100%">ДОБАВИТЬ</button>
+        <input type="text" id="add-id" placeholder="ID друга для P2P...">
+        <button onclick="addFriend()" style="width: 100%">ДОБАВИТЬ КОНТАКТ</button>
     </div>
 </div>
 
 <div class="main">
-    <div id="comments-view" class="comments-overlay">
-        <div style="padding: 15px; background: var(--sidebar); display: flex; align-items: center; gap: 10px; border-bottom: 1px solid #333;">
-            <button onclick="closeComments()" style="background:none; color:var(--accent)">← Назад</button>
-            <b id="comment-parent-title">Комментарии</b>
-        </div>
-        <div id="comment-messages" style="flex:1; overflow-y:auto; padding:15px; display:flex; flex-direction:column; gap:10px;"></div>
-        <div style="padding:15px; background:var(--sidebar); display:flex; gap:10px;">
-            <input type="text" id="comment-input" placeholder="Написать комментарий...">
-            <button onclick="sendComment()">➤</button>
-        </div>
-    </div>
-
     <div id="chat-header" style="padding: 15px; background: var(--sidebar); border-bottom: 1px solid #222; display:flex; justify-content:space-between; align-items:center;">
-        <div style="display:flex; align-items:center; gap:10px; cursor:pointer" onclick="editCurrentChannel()">
-            <button onclick="toggleSidebar()" id="back-btn" style="display:none; padding:5px 10px; background: none; border: 1px solid var(--accent); color: var(--accent); border-radius: 5px;">☰</button>
-            <div style="display:flex; flex-direction:column">
-                <b id="active-title">Выберите чат</b>
-                <small id="active-info" style="font-size:10px; color:var(--accent)"></small>
-            </div>
+        <div style="display:flex; align-items:center; gap:10px;">
+            <button onclick="toggleSidebar()" id="back-btn" style="display:none;">☰</button>
+            <b id="active-title">Выберите чат</b>
         </div>
-        <div style="display: flex; gap: 10px;">
-            <button id="call-btn" style="display:none; background:none; color:var(--accent); font-size:18px;" onclick="startCall()">📞</button>
-        </div>
+        <button id="call-btn" style="display:none; background:none; color:var(--accent); font-size:20px;" onclick="startCall()">📞</button>
     </div>
     <div id="messages"></div>
-    <div id="input-area" style="padding: 15px; background: var(--sidebar); display: flex; gap: 10px; align-items: center;">
-        <button class="attach-btn" style="background:none; color:var(--accent); font-size:20px;" onclick="document.getElementById('file-input').click()">📎</button>
-        <input type="file" id="file-input" style="display:none" onchange="uploadFile(this)">
-        <input type="text" id="msg-input" placeholder="Сообщение...">
+    <div id="input-area" style="padding: 15px; background: var(--sidebar); display: flex; gap: 10px;">
+        <input type="text" id="msg-input" placeholder="Сообщение напрямую через P2P...">
         <button id="send-btn" onclick="sendMsg()">➤</button>
     </div>
 </div>
 
-<iframe id="bot-sandbox" style="display:none" sandbox="allow-scripts"></iframe>
-
 <script>
-    const BASE = "https://diesel-c8b6a-default-rtdb.firebaseio.com";
-    const DEF_AVA = "https://basket-25.wbbasket.ru/vol4382/part438234/438234188/images/big/1.webp";
-    const EJS_SERVICE = "service_tdsibs5", EJS_TEMPLATE = "template_c2m28lg", EJS_PUBLIC = "L0fjG_jIAPW3x015-";
-    
-    let MY_ID = "", MY_NICK = "", MY_AVA = "", ACTIVE_CHAT = "", MY_TYPE = "", CURRENT_BOT_ID = "";
-    let lastChatHash = "", lastMsgHash = "", lastCommentHash = "";
-    let peer, localStream, currentCall, ACTIVE_COMMENT_ID = "";
+    let MY_ID = "", MY_NICK = "", ACTIVE_CHAT = "";
+    let peer, connections = {}, chatHistory = {};
 
-    function customUI({ title, desc, type, value, onConfirm }) {
-        const modal = document.getElementById('ui-modal');
-        const content = document.getElementById('ui-content');
-        const confirmBtn = document.getElementById('ui-confirm');
-        const cancelBtn = document.getElementById('ui-cancel');
-        
-        document.getElementById('ui-title').innerText = title || "Diesel Ultra";
-        document.getElementById('ui-desc').innerText = desc || "";
-        content.innerHTML = "";
-        modal.style.display = 'flex';
-        confirmBtn.style.display = 'block';
-
-        if (type === 'input') {
-            const input = document.createElement('input');
-            input.value = value || "";
-            input.id = "ui-input-field";
-            content.appendChild(input);
-        } else if (type === 'actions') {
-            confirmBtn.style.display = 'none';
-            const wrap = document.createElement('div');
-            wrap.className = 'action-menu';
-            const editBtn = document.createElement('div');
-            editBtn.className = 'action-btn btn-edit'; editBtn.innerText = 'РЕДАКТИРОВАТЬ';
-            editBtn.onclick = () => { closeModals(); onConfirm('edit'); };
-            const delBtn = document.createElement('div');
-            delBtn.className = 'action-btn btn-del'; delBtn.innerText = 'УДАЛИТЬ СООБЩЕНИЕ';
-            delBtn.onclick = () => { closeModals(); onConfirm('del'); };
-            const delChatBtn = document.createElement('div');
-            delChatBtn.className = 'action-btn btn-del'; delChatBtn.innerText = 'УДАЛИТЬ ВЕСЬ ЧАТ';
-            delChatBtn.onclick = () => { closeModals(); onConfirm('del_chat'); };
-            
-            wrap.appendChild(editBtn); wrap.appendChild(delBtn); wrap.appendChild(delChatBtn);
-            content.appendChild(wrap);
-        }
-
-        confirmBtn.onclick = () => {
-            const val = document.getElementById('ui-input-field')?.value;
-            closeModals();
-            if (onConfirm) onConfirm(val || true);
-        };
-        cancelBtn.onclick = () => { closeModals(); };
+    // Загрузка данных из локального хранилища (вместо Firebase)
+    function loadLocalData() {
+        const savedHistory = localStorage.getItem('diesel_history');
+        if (savedHistory) chatHistory = JSON.parse(savedHistory);
+        const savedNick = localStorage.getItem('diesel_nick');
+        if (savedNick) MY_NICK = savedNick;
     }
 
-    async function editCurrentChannel() {
-        if (MY_TYPE !== 'channel') return;
-        let info = await (await fetch(`${BASE}/entities/${ACTIVE_CHAT}.json`)).json();
-        if (info.owner !== MY_ID) return;
-
-        customUI({
-            title: "Настройки канала",
-            desc: "Введите новое название:",
-            type: 'input',
-            value: info.name,
-            onConfirm: async (newName) => {
-                if(!newName) return;
-                customUI({
-                    title: "Аватарка канала",
-                    desc: "URL изображения:",
-                    type: 'input',
-                    value: info.ava,
-                    onConfirm: async (newAva) => {
-                        await fetch(`${BASE}/entities/${ACTIVE_CHAT}.json`, { 
-                            method:'PATCH', 
-                            body: JSON.stringify({ name: newName, ava: newAva || DEF_AVA }) 
-                        });
-                        sync();
-                    }
-                });
-            }
-        });
+    function saveLocalData() {
+        localStorage.setItem('diesel_history', JSON.stringify(chatHistory));
+        localStorage.setItem('diesel_nick', MY_NICK);
     }
 
-    function openComments(mid, text) {
-        ACTIVE_COMMENT_ID = mid;
-        document.getElementById('comment-parent-title').innerText = text.substring(0, 15) + "...";
-        document.getElementById('comments-view').style.display = 'flex';
-        lastCommentHash = "";
-        syncComments();
+    function login() {
+        MY_ID = document.getElementById('my-custom-id').value.trim();
+        if (!MY_ID) return alert("Введите ID");
+        localStorage.setItem('my_diesel_id', MY_ID);
+        initPeer();
     }
-
-    function closeComments() {
-        document.getElementById('comments-view').style.display = 'none';
-        ACTIVE_COMMENT_ID = "";
-    }
-
-    async function sendComment() {
-        const txt = document.getElementById('comment-input').value;
-        if(!txt || !ACTIVE_COMMENT_ID) return;
-        const msg = { sid: MY_ID, sender: MY_NICK, ava: MY_AVA, text: txt, ts: Date.now() };
-        await fetch(`${BASE}/comments/${ACTIVE_COMMENT_ID}.json`, { method:'POST', body: JSON.stringify(msg) });
-        document.getElementById('comment-input').value = "";
-    }
-
-    async function syncComments() {
-        if(!ACTIVE_COMMENT_ID) return;
-        let cData = await (await fetch(`${BASE}/comments/${ACTIVE_COMMENT_ID}.json`)).json();
-        if(JSON.stringify(cData) !== lastCommentHash) {
-            const isNew = lastCommentHash !== "" && cData;
-            lastCommentHash = JSON.stringify(cData);
-            const box = document.getElementById('comment-messages'); box.innerHTML = "";
-            if(cData) {
-                const keys = Object.keys(cData);
-                keys.forEach(cid => {
-                    let m = cData[cid], b = document.createElement('div');
-                    b.className = `bubble ${m.sid === MY_ID ? 'me' : 'other'}`;
-                    b.innerHTML = `<small style="color:var(--accent)">${m.sender}</small><div>${m.text}</div>`;
-                    box.appendChild(b);
-                });
-                box.scrollTop = box.scrollHeight;
-                if(isNew) {
-                    const lastC = cData[keys[keys.length-1]];
-                    checkBotsForResponse(lastC, ACTIVE_COMMENT_ID);
-                }
-            }
-        }
-    }
-
-    async function checkBotsForResponse(msg, contextId) {
-        let cData = await (await fetch(`${BASE}/contacts/${MY_ID}.json`)).json();
-        for(let id in cData) {
-            if(cData[id].type === 'bot' && msg.sid !== id) {
-                let botInfo = await (await fetch(`${BASE}/users/${id}.json`)).json();
-                if(botInfo && botInfo.code) {
-                    const sandbox = document.getElementById('bot-sandbox');
-                    const botScript = `const BotAPI = { 
-                        onMessage: (callback) => { callback(${JSON.stringify(msg)}); }, 
-                        sendMessage: (txt) => { window.parent.postMessage({ type: 'bot_reply', targetId: "${contextId}", text: txt, bot: ${JSON.stringify(botInfo)} }, '*'); } 
-                    }; try { ${botInfo.code} } catch(e) {}`;
-                    sandbox.srcdoc = `<script>${botScript}<\/script>`;
-                }
-            }
-        }
-    }
-
-    window.addEventListener('message', async (e) => {
-        if(e.data.type === 'bot_send_msg') {
-            const bot = e.data.bot;
-            const room = [bot.id, e.data.target].sort().join("_");
-            const msg = { sid: bot.id, sender: bot.nick, ava: bot.ava, text: e.data.text, ts: Date.now() };
-            await fetch(`${BASE}/chats/${room}.json`, { method:'POST', body: JSON.stringify(msg) });
-        }
-        if(e.data.type === 'bot_reply') {
-            const bot = e.data.bot;
-            const msg = { sid: bot.id, sender: bot.nick, ava: bot.ava, text: e.data.text, ts: Date.now() };
-            await fetch(`${BASE}/comments/${e.data.targetId}.json`, { method:'POST', body: JSON.stringify(msg) });
-        }
-    });
-
-    function openIDE(botId = null) {
-        if(botId) {
-            CURRENT_BOT_ID = botId;
-            fetch(`${BASE}/users/${botId}.json`).then(r => r.json()).then(data => {
-                document.getElementById('bot-code-editor').value = data.code;
-                document.getElementById('ide-modal').style.display = 'flex';
-            });
-        } else {
-            CURRENT_BOT_ID = "";
-            document.getElementById('bot-code-editor').value = "BotAPI.onMessage((msg) => {\n    if(msg.text === \"Привет\") {\n        BotAPI.sendMessage(\"Привет! Я бот Diesel.\");\n    }\n});";
-            document.getElementById('ide-modal').style.display = 'flex';
-        }
-    }
-
-    async function saveAndRunBot() {
-        const code = document.getElementById('bot-code-editor').value;
-        const botId = CURRENT_BOT_ID || "bot_" + Math.random().toString(36).substr(2, 6);
-        const botData = { id: botId, nick: CURRENT_BOT_ID ? undefined : "Bot_" + botId.slice(4), ava: CURRENT_BOT_ID ? undefined : "https://cdn-icons-png.flaticon.com/512/4712/4712035.png", owner: MY_ID, code: code, type: 'bot' };
-        await fetch(`${BASE}/users/${botId}.json`, { method:'PATCH', body: JSON.stringify(botData) });
-        if(!CURRENT_BOT_ID) await fetch(`${BASE}/contacts/${MY_ID}/${botId}.json`, { method:'PUT', body: JSON.stringify({ type: 'bot' }) });
-        closeModals();
-        sync();
-    }
-
-    function runBotEngine(botInfo, newMsg) {
-        const sandbox = document.getElementById('bot-sandbox');
-        const botScript = `const BotAPI = { onMessage: (callback) => { const msg = ${JSON.stringify(newMsg)}; if(msg.sid !== "${botInfo.id}") callback(msg); }, sendMessage: (txt) => { window.parent.postMessage({ type: 'bot_send_msg', bot: ${JSON.stringify(botInfo)}, target: "${newMsg.sid}", text: txt }, '*'); } }; try { ${botInfo.code} } catch(e) {}`;
-        sandbox.srcdoc = `<script>${botScript}<\/script>`;
-    }
-
-    emailjs.init(EJS_PUBLIC);
 
     function initPeer() {
         peer = new Peer(MY_ID);
-        peer.on('call', call => {
-            customUI({
-                title: "Входящий вызов",
-                desc: "Принять звонок?",
-                onConfirm: () => {
-                    navigator.mediaDevices.getUserMedia({video: true, audio: true}).then(stream => {
-                        localStream = stream;
-                        document.getElementById('local-video').srcObject = stream;
-                        document.getElementById('call-screen').style.display = 'flex';
-                        call.answer(stream);
-                        call.on('stream', remoteStream => { document.getElementById('remote-video').srcObject = remoteStream; });
-                        currentCall = call;
+        
+        peer.on('open', (id) => {
+            document.getElementById('auth-screen').style.display = 'none';
+            document.getElementById('display-id').innerText = id;
+            document.getElementById('my-nick-display').innerText = MY_NICK || id;
+            updateChatList();
+        });
+
+        // Входящие сообщения (Data)
+        peer.on('connection', (conn) => {
+            setupConnection(conn);
+        });
+
+        // Входящие звонки (Media)
+        peer.on('call', (call) => {
+            if (confirm("Входящий P2P звонок от " + call.peer + ". Принять?")) {
+                navigator.mediaDevices.getUserMedia({video: true, audio: true}).then(stream => {
+                    document.getElementById('call-screen').style.display = 'flex';
+                    document.getElementById('local-video').srcObject = stream;
+                    call.answer(stream);
+                    call.on('stream', remoteStream => {
+                        document.getElementById('remote-video').srcObject = remoteStream;
                     });
-                }
-            });
-        });
-    }
-
-    async function startCall() {
-        if(!ACTIVE_CHAT) return;
-        document.getElementById('call-screen').style.display = 'flex';
-        localStream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
-        document.getElementById('local-video').srcObject = localStream;
-        const call = peer.call(ACTIVE_CHAT, localStream);
-        call.on('stream', remoteStream => {
-            document.getElementById('remote-video').srcObject = remoteStream;
-            document.getElementById('call-status').innerText = "В разговоре";
-        });
-        currentCall = call;
-    }
-
-    function endCall() {
-        if(currentCall) currentCall.close();
-        if(localStream) localStream.getTracks().forEach(t => t.stop());
-        document.getElementById('call-screen').style.display = 'none';
-    }
-
-    async function checkAuth() {
-        const savedId = localStorage.getItem('my_diesel_id');
-        if (savedId) {
-            let user = await (await fetch(`${BASE}/users/${savedId}.json`)).json();
-            if (user) {
-                MY_ID = savedId; MY_NICK = user.nick; MY_AVA = user.ava || DEF_AVA;
-                document.getElementById('auth-screen').style.display = 'none';
-                updateUI(); initPeer(); setInterval(sync, 2000);
+                });
             }
-        }
-    }
-    checkAuth();
+        });
 
-    async function uploadFile(input) {
-        const file = input.files[0];
-        if (!file || !ACTIVE_CHAT) return;
-        sendMsg(`[file] ${file.name}`);
+        peer.on('error', (err) => alert("Ошибка P2P: " + err.type));
     }
 
-    function toggleAero() {
-        document.body.classList.toggle('aero-mode');
-        localStorage.setItem('aero', document.body.classList.contains('aero-mode'));
-    }
-    if(localStorage.getItem('aero') === 'true') document.body.classList.add('aero-mode');
-
-    function toggleSidebar() { 
-        document.getElementById('sidebar').classList.toggle('active'); 
-    }
-
-    function openProfile() {
-        document.getElementById('display-id').innerText = MY_ID;
-        document.getElementById('edit-nick').value = MY_NICK;
-        document.getElementById('edit-ava').value = MY_AVA;
-        document.getElementById('profile-modal').style.display = 'flex';
+    function setupConnection(conn) {
+        connections[conn.peer] = conn;
+        conn.on('data', (data) => {
+            if (data.type === 'msg') {
+                pushMessage(conn.peer, data.sender, data.text, 'other');
+            }
+        });
+        conn.on('open', () => updateChatList());
+        conn.on('close', () => {
+            delete connections[conn.peer];
+            updateChatList();
+        });
     }
 
-    async function saveProfile() {
-        MY_NICK = document.getElementById('edit-nick').value;
-        MY_AVA = document.getElementById('edit-ava').value || DEF_AVA;
-        await fetch(`${BASE}/users/${MY_ID}.json`, { method:'PATCH', body: JSON.stringify({ nick: MY_NICK, ava: MY_AVA }) });
-        updateUI(); closeModals();
-    }
-
-    async function addFriend() {
+    function addFriend() {
         const id = document.getElementById('add-id').value.trim();
-        if(!id) return;
-        let type = id.startsWith('chan_') ? 'channel' : (id.startsWith('bot_') ? 'bot' : 'user');
-        await fetch(`${BASE}/contacts/${MY_ID}/${id}.json`, { method:'PUT', body: JSON.stringify({ type }) });
+        if (!id || id === MY_ID) return;
+        if (!chatHistory[id]) chatHistory[id] = [];
+        
+        const conn = peer.connect(id);
+        setupConnection(conn);
+        
         document.getElementById('add-id').value = "";
-        sync();
+        updateChatList();
     }
 
-    async function sendMsg(customTxt = null) {
-        const txt = customTxt || document.getElementById('msg-input').value;
-        if(!txt || !ACTIVE_CHAT) return;
-        const msg = { sid: MY_ID, sender: MY_NICK, ava: MY_AVA, text: txt, ts: Date.now() };
-        let room = (MY_TYPE !== 'channel') ? [MY_ID, ACTIVE_CHAT].sort().join("_") : ACTIVE_CHAT;
-        await fetch(`${BASE}/chats/${room}.json`, { method:'POST', body: JSON.stringify(msg) });
+    function updateChatList() {
+        const list = document.getElementById('chat-list');
+        list.innerHTML = "";
+        Object.keys(chatHistory).forEach(id => {
+            const isOnline = connections[id] ? 'online' : '';
+            const div = document.createElement('div');
+            div.className = `chat-item ${id === ACTIVE_CHAT ? 'active' : ''} ${isOnline}`;
+            div.innerHTML = `
+                <img src="https://cdn-icons-png.flaticon.com/512/149/149071.png" class="avatar">
+                <b>${id}</b>
+                <div class="status-dot"></div>
+                <span class="del-btn" onclick="deleteChat('${id}')">×</span>
+            `;
+            div.onclick = () => selectChat(id);
+            list.appendChild(div);
+        });
+    }
+
+    function selectChat(id) {
+        ACTIVE_CHAT = id;
+        document.getElementById('active-title').innerText = id;
+        document.getElementById('call-btn').style.display = "block";
+        renderMessages();
+        updateChatList();
+    }
+
+    function sendMsg() {
+        const txt = document.getElementById('msg-input').value;
+        if (!txt || !ACTIVE_CHAT) return;
+
+        const msgData = { type: 'msg', sender: MY_NICK || MY_ID, text: txt };
+        
+        // Отправляем через P2P если онлайн
+        if (connections[ACTIVE_CHAT]) {
+            connections[ACTIVE_CHAT].send(msgData);
+        }
+
+        pushMessage(ACTIVE_CHAT, MY_NICK || MY_ID, txt, 'me');
         document.getElementById('msg-input').value = "";
     }
 
-    async function handleMsgAction(mid, text, sid) {
-        customUI({
-            title: "Управление чатом",
-            desc: "Выберите действие:",
-            type: 'actions',
-            onConfirm: async (action) => {
-                let room = (MY_TYPE !== 'channel') ? [MY_ID, ACTIVE_CHAT].sort().join("_") : ACTIVE_CHAT;
-                if(action === 'del' && sid === MY_ID) {
-                    await fetch(`${BASE}/chats/${room}/${mid}.json`, { method:'DELETE' });
-                } else if(action === 'edit' && sid === MY_ID) {
-                    customUI({
-                        title: "Редактирование",
-                        type: 'input',
-                        value: text,
-                        onConfirm: async (newText) => {
-                            if(newText) await fetch(`${BASE}/chats/${room}/${mid}.json`, { method:'PATCH', body: JSON.stringify({ text: newText }) });
-                        }
-                    });
-                } else if(action === 'del_chat') {
-                    await fetch(`${BASE}/contacts/${MY_ID}/${ACTIVE_CHAT}.json`, { method:'DELETE' });
-                    ACTIVE_CHAT = "";
-                    sync();
-                }
-            }
+    function pushMessage(chatId, sender, text, type) {
+        if (!chatHistory[chatId]) chatHistory[chatId] = [];
+        chatHistory[chatId].push({ sender, text, type, ts: Date.now() });
+        saveLocalData();
+        if (ACTIVE_CHAT === chatId) renderMessages();
+    }
+
+    function renderMessages() {
+        const box = document.getElementById('messages');
+        box.innerHTML = "";
+        if (!chatHistory[ACTIVE_CHAT]) return;
+
+        chatHistory[ACTIVE_CHAT].forEach(m => {
+            const b = document.createElement('div');
+            b.className = `bubble ${m.type}`;
+            b.innerHTML = `<small style="color:var(--accent)">${m.sender}</small><div>${m.text}</div>`;
+            box.appendChild(b);
+        });
+        box.scrollTop = box.scrollHeight;
+    }
+
+    async function startCall() {
+        const stream = await navigator.mediaDevices.getUserMedia({video: true, audio: true});
+        document.getElementById('call-screen').style.display = 'flex';
+        document.getElementById('local-video').srcObject = stream;
+        
+        const call = peer.call(ACTIVE_CHAT, stream);
+        call.on('stream', remoteStream => {
+            document.getElementById('remote-video').srcObject = remoteStream;
         });
     }
 
-    async function createChannelPrompt() {
-        customUI({
-            title: "Новый канал",
-            desc: "Введите название канала:",
-            type: 'input',
-            onConfirm: async (name) => {
-                if(!name) return;
-                const cid = "chan_" + Math.random().toString(36).substr(2, 6);
-                await fetch(`${BASE}/entities/${cid}.json`, { method:'PUT', body: JSON.stringify({ name, ava: DEF_AVA, owner: MY_ID, type: 'channel', subs: 1 }) });
-                await fetch(`${BASE}/contacts/${MY_ID}/${cid}.json`, { method:'PUT', body: JSON.stringify({ type: 'channel' }) });
-                sync();
-            }
-        });
+    function endCall() {
+        location.reload(); // Простой способ сбросить стрим
     }
 
-    async function deleteEntity(id, type) {
-        customUI({
-            title: "Удаление",
-            desc: "Вы уверены, что хотите удалить это навсегда?",
-            onConfirm: async () => {
-                const path = (type === 'channel') ? `entities/${id}` : `users/${id}`;
-                await fetch(`${BASE}/${path}.json`, { method:'DELETE' });
-                await fetch(`${BASE}/contacts/${MY_ID}/${id}.json`, { method:'DELETE' });
-                if(ACTIVE_CHAT === id) ACTIVE_CHAT = "";
-                sync();
-            }
-        });
-    }
-
-    async function sendEmailCode() {
-        const mail = document.getElementById('email').value;
-        if(!mail.includes('@')) return;
-        MY_ID = btoa(mail).substring(0, 8);
-        const code = Math.floor(1000 + Math.random() * 9000).toString();
-        await fetch(`${BASE}/auth_temp/${MY_ID}.json`, { method:'PUT', body: JSON.stringify({ code, email: mail }) });
-        emailjs.send(EJS_SERVICE, EJS_TEMPLATE, { name: "DIESEL", message: `Код: ${code}`, to_email: mail }).then(() => {
-            document.getElementById('step-email').style.display = 'none';
-            document.getElementById('step-code').style.display = 'block';
-        });
-    }
-
-    async function verifyCode() {
-        const code = document.getElementById('auth-code').value;
-        let data = await (await fetch(`${BASE}/auth_temp/${MY_ID}.json`)).json();
-        if(data && data.code === code) {
-            let user = await (await fetch(`${BASE}/users/${MY_ID}.json`)).json();
-            if(!user) {
-                user = { nick: "User_"+MY_ID, id: MY_ID, ava: DEF_AVA, email: data.email };
-                await fetch(`${BASE}/users/${MY_ID}.json`, { method:'PUT', body: JSON.stringify(user) });
-            }
-            MY_NICK = user.nick; MY_AVA = user.ava || DEF_AVA;
-            localStorage.setItem('my_diesel_id', MY_ID); 
-            document.getElementById('auth-screen').style.display = 'none';
-            updateUI(); initPeer(); setInterval(sync, 2000);
+    function deleteChat(id) {
+        event.stopPropagation();
+        delete chatHistory[id];
+        saveLocalData();
+        updateChatList();
+        if (ACTIVE_CHAT === id) {
+            ACTIVE_CHAT = "";
+            document.getElementById('messages').innerHTML = "";
         }
     }
 
-    function updateUI() {
+    function openProfile() {
+        document.getElementById('edit-nick').value = MY_NICK;
+        document.getElementById('profile-modal').style.display = 'flex';
+    }
+
+    function saveProfile() {
+        MY_NICK = document.getElementById('edit-nick').value;
+        saveLocalData();
         document.getElementById('my-nick-display').innerText = MY_NICK;
-        document.getElementById('my-ava-img').src = MY_AVA;
+        closeModals();
     }
 
-    async function sync() {
-        if(!MY_ID) return;
-        if(ACTIVE_COMMENT_ID) syncComments();
-
-        let cData = await (await fetch(`${BASE}/contacts/${MY_ID}.json`)).json();
-        if(JSON.stringify(cData) !== lastChatHash) {
-            lastChatHash = JSON.stringify(cData);
-            const list = document.getElementById('chat-list'); list.innerHTML = "";
-            for(let id in cData) {
-                let info = await (await fetch(`${BASE}/users/${id}.json`)).json();
-                if(!info) info = await (await fetch(`${BASE}/entities/${id}.json`)).json();
-                let div = document.createElement('div');
-                div.className = `chat-item ${ACTIVE_CHAT === id ? 'active' : ''}`;
-                div.innerHTML = `<img src="${info?.ava || DEF_AVA}" class="avatar"> <b>${info?.name || info?.nick || id}</b>`;
-                if(info?.owner === MY_ID) {
-                    let del = document.createElement('span'); del.className = 'del-btn'; del.innerText = '×';
-                    del.onclick = (e) => { e.stopPropagation(); deleteEntity(id, cData[id].type); };
-                    div.appendChild(del);
-                    if(cData[id].type === 'bot') div.ondblclick = () => openIDE(id);
-                }
-                div.onclick = () => { 
-                    ACTIVE_CHAT = id; MY_TYPE = cData[id].type;
-                    document.getElementById('active-title').innerText = info?.name || info?.nick;
-                    document.getElementById('active-info').innerText = `ID: ${id}`;
-                    document.getElementById('call-btn').style.display = (MY_TYPE === 'user') ? "block" : "none";
-                    if(window.innerWidth <= 768) toggleSidebar();
-                    lastMsgHash = ""; sync();
-                };
-                list.appendChild(div);
-            }
-        }
-        if(ACTIVE_CHAT) {
-            let room = (MY_TYPE !== 'channel') ? [MY_ID, ACTIVE_CHAT].sort().join("_") : ACTIVE_CHAT;
-            let mData = await (await fetch(`${BASE}/chats/${room}.json`)).json();
-            if(JSON.stringify(mData) !== lastMsgHash) {
-                const isNew = lastMsgHash !== "" && mData;
-                lastMsgHash = JSON.stringify(mData);
-                const box = document.getElementById('messages'); box.innerHTML = "";
-                if(mData) {
-                    const keys = Object.keys(mData);
-                    keys.forEach(mid => {
-                        let m = mData[mid], b = document.createElement('div');
-                        b.className = `bubble ${m.sid === MY_ID ? 'me' : 'other'}`;
-                        let commentBtn = (MY_TYPE === 'channel') ? `<span class="comment-trigger" onclick="event.stopPropagation(); openComments('${mid}', '${m.text}')">Комментарии</span>` : "";
-                        b.innerHTML = `<small style="color:var(--accent)">${m.sender}</small><div>${m.text}</div>${commentBtn}`;
-                        b.onclick = () => handleMsgAction(mid, m.text, m.sid);
-                        box.appendChild(b);
-                    });
-                    box.scrollTop = box.scrollHeight;
-                    if(MY_TYPE === 'bot' && isNew) {
-                        const lastMsg = mData[keys[keys.length-1]];
-                        if(lastMsg.sid !== ACTIVE_CHAT) {
-                            let botInfo = await (await fetch(`${BASE}/users/${ACTIVE_CHAT}.json`)).json();
-                            if(botInfo && botInfo.code) runBotEngine(botInfo, lastMsg);
-                        }
-                    }
-                }
-            }
-        }
-    }
+    function toggleAero() { document.body.classList.toggle('aero-mode'); }
+    function toggleSidebar() { document.getElementById('sidebar').classList.toggle('active'); }
     function closeModals() { document.querySelectorAll('.overlay').forEach(m => m.style.display = 'none'); }
+
+    // Авто-логин если есть ID
+    loadLocalData();
+    const savedId = localStorage.getItem('my_diesel_id');
+    if (savedId) {
+        document.getElementById('my-custom-id').value = savedId;
+    }
 </script>
 </body>
 </html>
-
